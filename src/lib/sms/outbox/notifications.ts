@@ -13,7 +13,7 @@ import {
 
 const IMMEDIATE_PRIORITY = 10;
 const REMINDER_PRIORITY = 50;
-const SMS_NOTIFICATIONS_ENABLED = false;
+const SMS_NOTIFICATIONS_ENABLED = true;
 const DISABLED_SMS_ID = "sms-notifications-disabled";
 
 /* =========================================================
@@ -50,6 +50,15 @@ function formatAmount(
 ): string {
   positiveAmount(amount);
 
+  return amount.toLocaleString("en-KE", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
+
+function formatBalance(
+  amount: number,
+): string {
   return amount.toLocaleString("en-KE", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
@@ -172,8 +181,28 @@ export async function queueLoanPaymentReceivedSms(
     data.amount,
   );
 
+  const remainingBalance =
+    data.remainingBalance;
+
+  if (
+    remainingBalance !== undefined &&
+    (!Number.isFinite(remainingBalance) ||
+      remainingBalance < 0)
+  ) {
+    throw new Error(
+      "Remaining loan balance must be a non-negative number.",
+    );
+  }
+
   let message =
-    `DANIJACE PROMOTIONS LTD \nDear ${memberName}, loan payment of KES ${formatAmount(amount)} has been received.\n Thank you.`;
+    `DANIJACE PROMOTIONS LTD\nDear ${memberName}, loan payment of KES ${formatAmount(amount)} has been received.`;
+
+  if (remainingBalance !== undefined) {
+    message +=
+      `\nRemaining loan balance: KES ${formatBalance(remainingBalance)}.`;
+  }
+
+  message += "\nThank you.";
 
   return queueSms({
     type: SMS_TYPES.LOAN_PAYMENT_RECEIVED,

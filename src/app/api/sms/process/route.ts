@@ -941,10 +941,16 @@ if (
 
     if (
       lowerMessage.includes(
+        "no danijace promotions member",
+      ) ||
+      lowerMessage.includes(
         "no danijace-promotions member",
       ) ||
       lowerMessage.includes(
         "did not exactly match",
+      ) ||
+      lowerMessage.includes(
+        "multiple danijace promotions members",
       ) ||
       lowerMessage.includes(
         "multiple danijace-promotions members",
