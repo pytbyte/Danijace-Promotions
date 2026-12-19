@@ -772,6 +772,72 @@ export async function POST(
         200,
       );
     }
+
+    if (
+      error instanceof Error &&
+      error.message ===
+        "SMS_REPAYMENT_NO_HISTORICALLY_ELIGIBLE_LOAN"
+    ) {
+      return response(
+        {
+          status:
+            "ignored" satisfies ApiStatus,
+
+          processed:
+            false,
+
+          financialChange:
+            false,
+
+          reason:
+            "payment_outside_loan_lifetime",
+
+          message:
+            "The bank payment date does not fall within an eligible loan's lifetime, so it was not recorded.",
+
+          smsId,
+
+          parsed:
+            parsedDiagnostic,
+
+          oldSms,
+        },
+        200,
+      );
+    }
+
+    if (
+      error instanceof Error &&
+      error.message ===
+        "SMS_REPAYMENT_AFTER_LOAN_END_DATE"
+    ) {
+      return response(
+        {
+          status:
+            "ignored" satisfies ApiStatus,
+
+          processed:
+            false,
+
+          financialChange:
+            false,
+
+          reason:
+            "payment_after_loan_end_date",
+
+          message:
+            "The bank payment date is after the loan end date, so it was not recorded against that loan.",
+
+          smsId,
+
+          parsed:
+            parsedDiagnostic,
+
+          oldSms,
+        },
+        200,
+      );
+    }
     /* =====================================================
    NO HISTORICAL LOAN
 ===================================================== */

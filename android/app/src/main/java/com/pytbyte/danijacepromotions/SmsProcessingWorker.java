@@ -99,10 +99,10 @@ import java.util.concurrent.TimeUnit;
  *
  * =========================================================
  *
- * THREE-DAY WINDOW
+ * 30-DAY WINDOW
  * ---------------------------------------------------------
  *
- * The three-day period is used to select recent pending SMS
+ * The 30-day period is used to select recent pending SMS
  * for automatic Android reconciliation/processing.
  *
  * It is NOT a financial validity decision.
@@ -149,15 +149,16 @@ public final class SmsProcessingWorker
 
     /**
      * Android automatically processes/reconciles SMS from
-     * the most recent three days.
+     * the most recent 30 days.
      *
      * This is NOT the server's financial validity rule.
      */
-    private static final long SMS_LOOKBACK_HOURS =
-            72L;
+    private static final long SMS_LOOKBACK_DAYS =
+            30L;
 
     private static final long SMS_LOOKBACK_MS =
-            SMS_LOOKBACK_HOURS
+            SMS_LOOKBACK_DAYS
+                    * 24L
                     * 60L
                     * 60L
                     * 1000L;
@@ -261,7 +262,7 @@ public final class SmsProcessingWorker
              * Use one processing window for this worker
              * invocation.
              *
-             * The three-day window determines which recent
+             * The 30-day window determines which recent
              * pending SMS are automatically submitted.
              */
             final long now =
@@ -505,7 +506,7 @@ public final class SmsProcessingWorker
 
             /*
              * Check whether messages still remain inside the
-             * current three-day processing window.
+             * current 30-day processing window.
              *
              * If so, schedule another immediate pass.
              *

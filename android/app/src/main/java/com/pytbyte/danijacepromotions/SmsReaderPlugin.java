@@ -56,7 +56,7 @@ import java.util.List;
  *     Android SMS inbox
  *          |
  *          v
- *     last three days only
+ *     last 30 days only
  *          |
  *          v
  *     SmsQueueStore
@@ -115,7 +115,7 @@ import java.util.List;
  *
  * Only SMS satisfying:
  *
- *     now - three days <= smsDate <= now
+ *     now - 30 days <= smsDate <= now
  *
  * are eligible.
  *
@@ -147,10 +147,10 @@ public class SmsReaderPlugin extends Plugin {
         "content://sms/inbox";
 
     /*
-     * Exactly three days.
+     * Exactly 30 days.
      */
-    private static final long THREE_DAYS_MS =
-        3L * 24L * 60L * 60L * 1000L;
+    private static final long THIRTY_DAYS_MS =
+        30L * 24L * 60L * 60L * 1000L;
 
     /*
      * Shared local SMS queue.
@@ -189,7 +189,7 @@ public class SmsReaderPlugin extends Plugin {
     /**
      * Reads the Android SMS inbox as a recovery mechanism.
      *
-     * Only the previous three days are queried.
+     * Only the previous 30 days are queried.
      *
      * The Android inbox itself is never scanned historically.
      */
@@ -382,13 +382,13 @@ public class SmsReaderPlugin extends Plugin {
          * - Android inbox query
          * - pending retrieval
          *
-         * all use the same three-day boundary.
+         * all use the same 30-day boundary.
          */
         final long now =
             System.currentTimeMillis();
 
         final long cutoff =
-            now - THREE_DAYS_MS;
+            now - THIRTY_DAYS_MS;
 
         Log.d(
             TAG,
@@ -407,7 +407,7 @@ public class SmsReaderPlugin extends Plugin {
 
         /*
          * Remove queue entries that are no longer inside the
-         * three-day processing window.
+         * 30-day processing window.
          */
         int deleted =
             smsStore.deleteOlderThan(
@@ -529,7 +529,7 @@ public class SmsReaderPlugin extends Plugin {
 
         diagnostic.put(
             "windowHours",
-            72
+            30 * 24
         );
 
         diagnostic.put(
@@ -621,7 +621,7 @@ public class SmsReaderPlugin extends Plugin {
 
     /**
      * Reads ONLY Android inbox SMS inside the supplied
-     * three-day window.
+     * 30-day window.
      *
      * It does not scan older SMS.
      *
@@ -648,7 +648,7 @@ public class SmsReaderPlugin extends Plugin {
 
             /*
              * Android ContentResolver receives only the desired
-             * three-day window.
+             * 30-day window.
              */
             String selection =
                 "date >= ? AND date <= ?";
@@ -761,7 +761,7 @@ public class SmsReaderPlugin extends Plugin {
                         );
 
                     /*
-                     * Defensive three-day validation.
+                     * Defensive 30-day validation.
                      *
                      * Even though the ContentResolver already
                      * filtered the query, validate again before
@@ -1065,7 +1065,7 @@ public class SmsReaderPlugin extends Plugin {
             System.currentTimeMillis();
 
         final long cutoff =
-            now - THREE_DAYS_MS;
+            now - THIRTY_DAYS_MS;
 
         /*
          * Remove anything outside the active processing window

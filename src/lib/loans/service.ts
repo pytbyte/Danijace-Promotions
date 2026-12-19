@@ -8315,6 +8315,18 @@ async function resolveLoanForRepayment(
           "SMS_REPAYMENT_BEFORE_DISBURSEMENT",
         );
       }
+
+      const endDate =
+        normalizeLoanCalendarDate(
+          loan.endDate,
+          `Loan "${loan.loanNumber}" end date`,
+        );
+
+      if (input.transactionDate > endDate) {
+        throw new Error(
+          "SMS_REPAYMENT_AFTER_LOAN_END_DATE",
+        );
+      }
     }
 
     return loan;
@@ -8473,6 +8485,25 @@ async function resolveLoanForRepayment(
         if (
           input.transactionDate <
           disbursementDate
+        ) {
+          return false;
+        }
+
+        let endDate: CalendarDate;
+
+        try {
+          endDate =
+            normalizeLoanCalendarDate(
+              loan.endDate,
+              `Loan "${loan.loanNumber}" end date`,
+            );
+        } catch {
+          return false;
+        }
+
+        if (
+          input.transactionDate >
+          endDate
         ) {
           return false;
         }

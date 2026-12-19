@@ -133,13 +133,11 @@ import {
 const FINANCIAL_TIME_ZONE =
   "Africa/Nairobi";
 
-const SMS_LOOKBACK_HOURS = 72;
+const SMS_LOOKBACK_DAYS = 30;
 
 const SMS_LOOKBACK_MS =
-  SMS_LOOKBACK_HOURS *
-  60 *
-  60 *
-  1000;
+  SMS_LOOKBACK_DAYS *
+  24 * 60 * 60 * 1000;
 
 
 /* =========================================================
@@ -672,7 +670,7 @@ function validateSmsWindow(
     now - SMS_LOOKBACK_MS
   ) {
     throw new Error(
-      `SMS is outside the automatic ${SMS_LOOKBACK_HOURS}-hour processing window.`,
+      `SMS is outside the automatic ${SMS_LOOKBACK_DAYS}-day processing window.`,
     );
   }
 
@@ -1064,6 +1062,7 @@ async function resolveSavingsAccount(
  * and:
  *
  *   transactionDate >= disbursementDate
+ *   transactionDate <= endDate
  *
  * If more than one historical loan is eligible, the system
  * refuses to guess.
@@ -1200,6 +1199,24 @@ async function resolveLoanForTransaction(
         if (
           transactionDate <
           disbursementDate
+        ) {
+          return false;
+        }
+
+        let endDate: string;
+
+        try {
+          endDate =
+            normalizeFinancialDate(
+              loan.endDate,
+              `Loan "${loan.loanNumber}" end date`,
+            );
+        } catch {
+          return false;
+        }
+
+        if (
+          transactionDate > endDate
         ) {
           return false;
         }
@@ -1527,7 +1544,7 @@ export async function processIncomingTransaction(
   ------------------------------------------------------- */
 
   /**
-   * This timestamp is ONLY for the three-day automatic
+   * This timestamp is ONLY for the 30-day automatic
    * processing window.
    *
    * It must not be used to determine loan ownership.

@@ -53,7 +53,7 @@ import java.util.List;
  *
  * IMPORTANT:
  *
- * The three-day window is a processing/reconciliation window.
+ * The 30-day window is a processing/reconciliation window.
  *
  * It is NOT a reason to destroy an unprocessed SMS.
  *
@@ -759,7 +759,7 @@ public final class SmsQueueStore {
      * An unprocessed SMS may represent a legitimate
      * financial event that has not yet reached the backend.
      *
-     * The three-day window is used for automatic processing
+     * The 30-day window is used for automatic processing
      * and inbox reconciliation. It is NOT a destructive
      * retention rule for pending financial events.
      *
