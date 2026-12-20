@@ -124,8 +124,6 @@ function getSessionActor(
  * - repaymentCycleDays controls the repayment cycle.
  */
 const ALLOWED_FIELDS = [
-  "regularInterestRate",
-  "emergencyInterestRate",
   "regularMinimumSavings",
   "regularSavingsMultiplier",
   "repaymentGraceDays",
@@ -228,7 +226,6 @@ function isClientError(
     "true or false",
     "zero or greater",
     "cycle",
-    "interest",
     "multiplier",
   ];
 

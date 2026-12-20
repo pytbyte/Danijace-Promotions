@@ -31,22 +31,6 @@ interface LoanSettingsFormProps {
 ========================================================= */
 
 type LoanSettingsFormState = {
-  /*
-   * Interest rates and fine rate are stored by the API
-   * as decimal fractions:
-   *
-   * 30% = 0.30
-   * 10% = 0.10
-   *
-   * The administrator enters normal percentages:
-   *
-   * 30
-   * 10
-   */
-
-  regularInterestRate: string;
-  emergencyInterestRate: string;
-
   regularMinimumSavings: string;
   regularSavingsMultiplier: string;
   repaymentCycleDays: string;
@@ -61,9 +45,6 @@ type LoanSettingsFormState = {
 ========================================================= */
 
 const DEFAULT_FORM: LoanSettingsFormState = {
-  regularInterestRate: "",
-  emergencyInterestRate: "",
-
   regularMinimumSavings: "",
   regularSavingsMultiplier: "",
 
@@ -78,40 +59,11 @@ const DEFAULT_FORM: LoanSettingsFormState = {
    HELPERS
 ========================================================= */
 
-/**
- * Convert database settings into values suitable for the
- * administrator-facing form.
- *
- * Database:
- *
- *   0.30
- *
- * Form:
- *
- *   30
- */
+/** Convert database settings into administrator-facing form values. */
 function settingsToForm(
   settings: LoanSettings,
 ): LoanSettingsFormState {
   return {
-    regularInterestRate:
-      Number.isFinite(
-        settings.regularInterestRate,
-      )
-        ? String(
-            settings.regularInterestRate * 100,
-          )
-        : "",
-
-    emergencyInterestRate:
-      Number.isFinite(
-        settings.emergencyInterestRate,
-      )
-        ? String(
-            settings.emergencyInterestRate * 100,
-          )
-        : "",
-
     regularMinimumSavings:
       Number.isFinite(
         settings.regularMinimumSavings,
@@ -162,35 +114,16 @@ function settingsToForm(
   };
 }
 
-/**
- * Convert administrator-facing form values into the
- * database/API representation.
- *
- * Admin:
- *
- *   30%
- *
- * API:
- *
- *   0.30
- */
+/** Convert administrator-facing form values into API values. */
 function formToPayload(
   form: LoanSettingsFormState,
 ) {
   return {
-    regularInterestRate:
-      Number(form.regularInterestRate) / 100,
-
-    emergencyInterestRate:
-      Number(form.emergencyInterestRate) / 100,
-
     regularMinimumSavings:
       Number(form.regularMinimumSavings),
 
     regularSavingsMultiplier:
       Number(form.regularSavingsMultiplier),
-
-   
 
     repaymentCycleDays:
       Number(form.repaymentCycleDays),
@@ -682,14 +615,6 @@ export default function LoanSettingsForm({
   ) {
     const numericFields = [
       [
-        "Regular interest rate",
-        payload.regularInterestRate,
-      ],
-      [
-        "Emergency interest rate",
-        payload.emergencyInterestRate,
-      ],
-      [
         "Regular minimum savings",
         payload.regularMinimumSavings,
       ],
@@ -718,28 +643,6 @@ export default function LoanSettingsForm({
           `${label} must be a valid number.`,
         );
       }
-    }
-
-    /* =====================================================
-       INTEREST
-    ===================================================== */
-
-    if (
-      payload.regularInterestRate < 0 ||
-      payload.regularInterestRate > 1
-    ) {
-      throw new Error(
-        "Regular interest rate must be between 0% and 100%.",
-      );
-    }
-
-    if (
-      payload.emergencyInterestRate < 0 ||
-      payload.emergencyInterestRate > 1
-    ) {
-      throw new Error(
-        "Emergency interest rate must be between 0% and 100%.",
-      );
     }
 
     /* =====================================================
@@ -1135,99 +1038,6 @@ export default function LoanSettingsForm({
                 )}
 
                 {/* =================================================
-                    INTEREST RATES
-                ================================================= */}
-
-                <section
-                  className="
-                    rounded-2xl
-                    border
-                    border-white/[0.07]
-                    bg-white/[0.02]
-                    p-4
-                    sm:p-5
-                  "
-                >
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">
-                      Interest Rates
-                    </h3>
-
-                    
-                  </div>
-
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <NumberField
-                      label="Regular Interest Rate"
-                      description="Interest charged on regular loans."
-                      value={
-                        form.regularInterestRate
-                      }
-                      onChange={(value) =>
-                        updateField(
-                          "regularInterestRate",
-                          value,
-                        )
-                      }
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      suffix="%"
-                      placeholder="30"
-                      disabled={saving}
-                    />
-
-                    <NumberField
-                      label="Emergency Interest Rate"
-                      description="Interest charged on emergency loans."
-                      value={
-                        form.emergencyInterestRate
-                      }
-                      onChange={(value) =>
-                        updateField(
-                          "emergencyInterestRate",
-                          value,
-                        )
-                      }
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      suffix="%"
-                      placeholder="40"
-                      disabled={saving}
-                    />
-                  </div>
-
-                  <div
-                    className="
-                      mt-4
-                      rounded-xl
-                      border
-                      border-yellow-500/10
-                      bg-yellow-500/[0.035]
-                      px-3
-                      py-2.5
-                    "
-                  >
-                    <p className="text-[11px] leading-5 text-white/35">
-                      Example: entering{" "}
-                      <span className="font-semibold text-yellow-400">
-                        30
-                      </span>{" "}
-                      means{" "}
-                      <span className="font-semibold text-yellow-400">
-                        30%
-                      </span>
-                      . The system stores this safely as{" "}
-                      <span className="font-mono text-yellow-400">
-                        0.30
-                      </span>
-                      .
-                    </p>
-                  </div>
-                </section>
-
-                {/* =================================================
                     REGULAR LOAN ELIGIBILITY
                 ================================================= */}
 
@@ -1341,7 +1151,7 @@ export default function LoanSettingsForm({
                     </h3>
 
                     <p className="mt-1 text-xs leading-5 text-white/30">
-                      Configure the repayment cycle,percentage fine applied to
+                      Configure the repayment cycle and percentage fine applied to
                       an unpaid installment shortfall.
                     </p>
                   </div>
@@ -1497,23 +1307,9 @@ export default function LoanSettingsForm({
                   </h3>
 
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <SummaryItem
-                      label="Regular Rate"
-                      value={
-                        form.regularInterestRate
-                          ? `${form.regularInterestRate}%`
-                          : "—"
-                      }
-                    />
 
-                    <SummaryItem
-                      label="Emergency Rate"
-                      value={
-                        form.emergencyInterestRate
-                          ? `${form.emergencyInterestRate}%`
-                          : "—"
-                      }
-                    />
+
+
 
                     <SummaryItem
                       label="Multiplier"

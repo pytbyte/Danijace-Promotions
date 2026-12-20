@@ -289,20 +289,6 @@ export default function LoanDetails({
           />
 
           <InfoRow
-            label="Interest rate"
-            value={formatRate(
-              loan.interestRate,
-            )}
-          />
-
-          <InfoRow
-            label="Interest amount"
-            value={formatMoney(
-              loan.interestAmount,
-            )}
-          />
-
-          <InfoRow
             label="Total due"
             value={formatMoney(loan.totalDue)}
           />

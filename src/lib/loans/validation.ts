@@ -887,38 +887,6 @@ export function validateLoanSettings(
   }
 
   /* -------------------------------------------------------
-     REGULAR INTEREST
-  ------------------------------------------------------- */
-
-  if (
-    settings.regularInterestRate !==
-    undefined
-  ) {
-    errors.push(
-      ...validateRate(
-        settings.regularInterestRate,
-        "Regular interest rate",
-      ),
-    );
-  }
-
-  /* -------------------------------------------------------
-     EMERGENCY INTEREST
-  ------------------------------------------------------- */
-
-  if (
-    settings.emergencyInterestRate !==
-    undefined
-  ) {
-    errors.push(
-      ...validateRate(
-        settings.emergencyInterestRate,
-        "Emergency interest rate",
-      ),
-    );
-  }
-
-  /* -------------------------------------------------------
      MINIMUM SAVINGS
   ------------------------------------------------------- */
 

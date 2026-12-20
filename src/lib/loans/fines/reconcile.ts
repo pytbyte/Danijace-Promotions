@@ -57,12 +57,11 @@ function normalizeCycleDays(value: number | undefined): number {
 function calculateLoanAmountDue(
   installmentAmount: number,
   principal: number,
-  interestAmount: number,
   amountPaid: number,
 ): number {
   const remainingCore = Math.max(
     0,
-    money(principal + interestAmount) - amountPaid,
+    money(principal) - amountPaid,
   );
 
   return money(Math.min(money(installmentAmount), remainingCore));
@@ -394,7 +393,6 @@ export async function reconcileLoanFinesInSession(
         calculateLoanAmountDue(
           loan.installmentAmount,
           loan.principal,
-          loan.interestAmount,
           amountPaidBeforePeriod,
         ),
       ),

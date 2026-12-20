@@ -7,15 +7,13 @@
  * CORE LOAN MODEL
  * ---------------------------------------------------------------
  * principal            = total amount disbursed.
- * interestAmount       = princi
- * pal × applicable interest rate.
- * totalDue             = principal + interestAmount.
+ * totalDue             = principal.
  * installmentAmount    = contractual amount expected each cycle.
  * amountDue            = amount expected for one specific cycle,
  *                        never greater than the remaining core balance.
  * amountPaid           = sum of recorded repayments.
  * totalFines           = sum of cycle-based fines.
- * outstandingBalance   = principal + interest + effective fines - amountPaid.
+ * outstandingBalance   = principal + effective fines - amountPaid.
  *
  * COMPLETED INSTALLMENT BALANCE
  * ---------------------------------------------------------------
@@ -295,7 +293,6 @@ export type LoanSummary = {
   cancelledLoans: number;
   defaultedLoans: number;
   totalPrincipal: number;
-  totalInterest: number;
   totalFines: number;
   totalWaivedFines: number;
   totalPaid: number;
@@ -1213,14 +1210,20 @@ function toLoan(
     );
   }
 
-  return {
+  const safeDocument = {
     ...document,
+  } as unknown as LoanDocument & Record<string, unknown>;
+
+  return {
+    ...safeDocument,
 
     id:
       document._id.toString(),
 
     memberId:
       document.memberId.toString(),
+
+    totalDue: money(document.principal),
 
     // Response-only derived value.
     // The actual value is attached by getLoanById(),
@@ -1237,28 +1240,6 @@ function toSettings(
       "Loan settings have no MongoDB ID.",
     );
   }
-
-  const regularInterestRate =
-    typeof document.regularInterestRate ===
-      "number" &&
-    Number.isFinite(
-      document.regularInterestRate,
-    ) &&
-    document.regularInterestRate >= 0 &&
-    document.regularInterestRate <= 1
-      ? document.regularInterestRate
-      : DEFAULT_SETTINGS.regularInterestRate;
-
-  const emergencyInterestRate =
-    typeof document.emergencyInterestRate ===
-      "number" &&
-    Number.isFinite(
-      document.emergencyInterestRate,
-    ) &&
-    document.emergencyInterestRate >= 0 &&
-    document.emergencyInterestRate <= 1
-      ? document.emergencyInterestRate
-      : DEFAULT_SETTINGS.emergencyInterestRate;
 
   const regularMinimumSavings =
     typeof document.regularMinimumSavings ===
@@ -1326,15 +1307,15 @@ function toSettings(
       ? document.regularLoansEnabled
       : DEFAULT_SETTINGS.regularLoansEnabled;
 
-  return {
+  const safeDocument = {
     ...document,
+  } as unknown as LoanSettingsDocument & Record<string, unknown>;
+
+  return {
+    ...safeDocument,
 
     id:
       document._id.toString(),
-
-    regularInterestRate,
-
-    emergencyInterestRate,
 
     regularMinimumSavings,
 
@@ -1689,12 +1670,6 @@ const DEFAULT_SETTINGS: Omit<
   | "createdAt"
   | "updatedAt"
 > = {
-  regularInterestRate:
-    0.3,
-
-  emergencyInterestRate:
-    0.4,
-
   regularMinimumSavings:
     10_000,
 
@@ -2291,15 +2266,13 @@ async function getLoanWaivedFineTotal(
 
 function calculateCoreOutstanding(
   principal: number,
-  interestAmount: number,
   amountPaid: number,
 ): number {
   return money(
     Math.max(
       0,
       money(
-        principal +
-          interestAmount,
+        principal,
       ) -
         amountPaid,
     ),
@@ -2308,15 +2281,13 @@ function calculateCoreOutstanding(
 
 function calculateFinalOutstanding(
   principal: number,
-  interestAmount: number,
   amountPaid: number,
 ): number {
   return money(
     Math.max(
       0,
       money(
-        principal +
-          interestAmount,
+        principal,
       ) -
         amountPaid,
     ),
@@ -2332,15 +2303,13 @@ function calculateFinalOutstanding(
 export function calculateLoanAmountDue(
   installmentAmount: number,
   principal: number,
-  interestAmount: number,
   amountPaid: number,
 ): number {
   const remainingCore =
     Math.max(
       0,
       money(
-        principal +
-          interestAmount,
+        principal,
       ) -
         amountPaid,
     );
@@ -2421,7 +2390,6 @@ async function reconcileLoan(
   const outstandingBalance =
     calculateFinalOutstanding(
       loan.principal,
-      loan.interestAmount,
       amountPaid,
     );
 
@@ -2710,7 +2678,6 @@ export async function processExpiredLoans(
             const outstandingBalance =
               calculateFinalOutstanding(
                 loan.principal,
-                loan.interestAmount,
                 amountPaid,
               );
 
@@ -3021,7 +2988,6 @@ export async function createLoan(
             const outstanding =
               calculateFinalOutstanding(
                 previous.principal,
-                previous.interestAmount,
                 paid,
               );
 
@@ -3035,21 +3001,9 @@ export async function createLoan(
             }
           }
 
-          const rate =
-            input.type ===
-            "emergency"
-              ? settings.emergencyInterestRate
-              : settings.regularInterestRate;
-
           const principal =
             money(
               input.principal,
-            );
-
-          const interestAmount =
-            money(
-              principal *
-                rate,
             );
 
           const repaymentCycleDays =
@@ -3080,8 +3034,7 @@ export async function createLoan(
 
           const totalDue =
             money(
-              principal +
-                interestAmount,
+              principal,
             );
 
           if (
@@ -3221,11 +3174,6 @@ export async function createLoan(
 
             principal,
 
-            interestRate:
-              rate,
-
-            interestAmount,
-
             fineRate,
 
             repaymentCycleDays,
@@ -3298,11 +3246,6 @@ export async function createLoan(
                 input.type,
 
               principal,
-
-              interestRate:
-                rate,
-
-              interestAmount,
 
               fineRate,
 
@@ -6847,8 +6790,6 @@ export async function updateLoan(
       "memberId",
       "memberNumber",
       "memberName",
-      "interestRate",
-      "interestAmount",
       "totalDue",
       "amountDue",
       "amountPaid",
@@ -7024,30 +6965,8 @@ export async function updateLoan(
           );
         }
 
-        const newInterestRate =
-          newType ===
-            current.type
-            ? normalizeRate(
-                current.interestRate,
-              )
-            : normalizeRate(
-                newType ===
-                  "emergency"
-                  ? settings.emergencyInterestRate
-                  : settings.regularInterestRate,
-              );
-
-        const newInterestAmount =
-          money(
-            newPrincipal *
-              newInterestRate,
-          );
-
         const newTotalDue =
-          money(
-            newPrincipal +
-              newInterestAmount,
-          );
+          money(newPrincipal);
 
         const newInstallmentAmount =
           changes.installmentAmount !==
@@ -7176,7 +7095,6 @@ export async function updateLoan(
         const outstandingBalance =
           calculateFinalOutstanding(
             newPrincipal,
-            newInterestAmount,
             amountPaid,
           );
 
@@ -7210,12 +7128,6 @@ export async function updateLoan(
           installmentAmount:
             current.installmentAmount,
 
-          interestRate:
-            current.interestRate,
-
-          interestAmount:
-            current.interestAmount,
-
           disbursementDate:
             current.disbursementDate,
 
@@ -7229,7 +7141,7 @@ export async function updateLoan(
             current.firstDueDate,
 
           totalDue:
-            current.totalDue,
+            money(current.principal),
 
           amountPaid:
             current.amountPaid,
@@ -7262,12 +7174,6 @@ export async function updateLoan(
 
           installmentAmount:
             newInstallmentAmount,
-
-          interestRate:
-            newInterestRate,
-
-          interestAmount:
-            newInterestAmount,
 
           disbursementDate:
             newDisbursementDate,
@@ -7324,12 +7230,6 @@ export async function updateLoan(
 
                 installmentAmount:
                   newInstallmentAmount,
-
-                interestRate:
-                  newInterestRate,
-
-                interestAmount:
-                  newInterestAmount,
 
                 disbursementDate:
                   newDisbursementDate,
@@ -7678,7 +7578,6 @@ async function assessLoanPeriod(
   const openingCoreBalance =
     calculateCoreOutstanding(
       loan.principal,
-      loan.interestAmount,
       amountPaidBeforePeriod,
     );
 
@@ -7708,7 +7607,6 @@ async function assessLoanPeriod(
     calculateLoanAmountDue(
       loan.installmentAmount,
       loan.principal,
-      loan.interestAmount,
       amountPaidBeforePeriod,
     );
 
@@ -7746,7 +7644,6 @@ async function assessLoanPeriod(
   const balanceBeforeFine =
     calculateCoreOutstanding(
       loan.principal,
-      loan.interestAmount,
       amountPaidAsOfPeriodEnd,
     );
 
@@ -9301,7 +9198,7 @@ export async function createLoanRepayment(
            * the original pre-repayment loan state.
            *
            * Fine reconciliation does not change the core
-           * principal/interest calculation.
+           * principal balance calculation.
            *
            * This value is intentionally calculated from
            * `loan`, not `loanAfterFineReconciliation`.
@@ -9309,7 +9206,6 @@ export async function createLoanRepayment(
           const currentOutstandingAfterAccrual =
             calculateFinalOutstanding(
               loan.principal,
-              loan.interestAmount,
               amountPaidBefore,
             );
 
@@ -9398,7 +9294,6 @@ export async function createLoanRepayment(
           const newOutstanding =
             calculateFinalOutstanding(
               loan.principal,
-              loan.interestAmount,
               newAmountPaid,
             );
 
@@ -9759,7 +9654,7 @@ export async function createLoanRepayment(
                   newAmountPaid,
 
                 totalDue:
-                  loan.totalDue,
+                  money(loan.principal),
 
                 totalFines:
                   totalFinesAfterAccrual,
@@ -10527,7 +10422,6 @@ export async function createLoanWaiver(
           const outstanding =
             calculateFinalOutstanding(
               loan.principal,
-              loan.interestAmount,
               amountPaid,
             );
 
@@ -11313,9 +11207,6 @@ export async function getLoanSummary(): Promise<LoanSummary> {
           defaultedLoans: number;
 
           totalPrincipal: number;
-
-          totalInterest: number;
-
           totalOutstanding: number;
         }>([
           {
@@ -11411,10 +11302,6 @@ export async function getLoanSummary(): Promise<LoanSummary> {
                         "$principal",
                     },
 
-                    totalInterest: {
-                      $sum:
-                        "$interestAmount",
-                    },
                   },
                 },
               ],
@@ -11517,7 +11404,7 @@ export async function getLoanSummary(): Promise<LoanSummary> {
                           $subtract: [
                             {
                               $add: [
-                                "$totalDue",
+                                "$principal",
                                 "$ledgerFines",
                               ],
                             },
@@ -11639,18 +11526,6 @@ export async function getLoanSummary(): Promise<LoanSummary> {
                 ],
               },
 
-              totalInterest: {
-                $ifNull: [
-                  {
-                    $arrayElemAt: [
-                      "$counts.totalInterest",
-                      0,
-                    ],
-                  },
-                  0,
-                ],
-              },
-
               totalOutstanding: {
                 $ifNull: [
                   {
@@ -11715,14 +11590,6 @@ export async function getLoanSummary(): Promise<LoanSummary> {
     money(
       Number(
         loansData?.totalPrincipal ||
-          0,
-      ),
-    );
-
-  const totalInterest =
-    money(
-      Number(
-        loansData?.totalInterest ||
           0,
       ),
     );
@@ -11799,8 +11666,6 @@ export async function getLoanSummary(): Promise<LoanSummary> {
       ),
 
     totalPrincipal,
-
-    totalInterest,
 
     totalFines,
 

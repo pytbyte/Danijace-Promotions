@@ -876,16 +876,11 @@ const amountPaid = safeMoney(
 loan.amountPaid,
 );
 
-const interestAmount = safeMoney(
-loan.interestAmount,
-);
-
 const principal = safeMoney(
 loan.principal,
 );
 
-const totalDue =
-principal + interestAmount;
+const totalDue = principal;
 
 const fineRate = formatFineRate(
 loan.fineRate,
@@ -1126,19 +1121,6 @@ HEADER
     </div>
 
     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-      <div className="flex items-center gap-1.5 text-[10px] text-black/45">
-        <CreditCard className="h-3.5 w-3.5 text-sky-500" />
-
-        <span>
-          {Number.isFinite(
-            loan.interestRate,
-          )
-            ? `${loan.interestRate}%`
-            : "—"}{" "}
-          interest
-        </span>
-      </div>
-
       <span className="text-[10px] text-black/40">
         {repaymentCycle} cycle
       </span>
@@ -1566,12 +1548,7 @@ HEADER
         />
       </div>
 
-      <div className="bg-white px-4 py-3.5">
-        <Metric
-          label="Interest"
-          value={formatKES(interestAmount)}
-        />
-      </div>
+
 
       <div className="bg-white px-4 py-3.5">
         <Metric

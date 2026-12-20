@@ -12,7 +12,6 @@ import {
 } from "next-auth/react";
 
 import {
-  Calculator,
   ChevronDown,
   HandCoins,
   LayoutDashboard,
@@ -29,8 +28,6 @@ import {
   usePathname,
   useRouter,
 } from "next/navigation";
-
-import type { Loan } from "@/lib/loans/types";
 
 /* =========================================================
    TYPES
@@ -53,19 +50,6 @@ type AuthorizedUser = {
   email: string;
   createdAt?: string;
   protected?: boolean;
-};
-
-type LoanProfitPanelProps = {
-  loans: Loan[];
-  loading: boolean;
-  error: string;
-  from: string;
-  to: string;
-  rate: string;
-  onFromChange: (value: string) => void;
-  onToChange: (value: string) => void;
-  onRateChange: (value: string) => void;
-  onRetry: () => void;
 };
 
 /* =========================================================
@@ -141,423 +125,6 @@ const menuItems: MenuItem[] = [
 ];
 
 /* =========================================================
-   HELPERS
-========================================================= */
-
-function formatKES(
-  value: number,
-): string {
-  return new Intl.NumberFormat(
-    "en-KE",
-    {
-      style: "currency",
-      currency: "KES",
-      maximumFractionDigits: 0,
-    },
-  ).format(
-    Number.isFinite(value)
-      ? value
-      : 0,
-  );
-}
-
-/* =========================================================
-   LOAN PROFIT PANEL
-========================================================= */
-
-function LoanProfitPanel({
-  loans,
-  loading,
-  error,
-  from,
-  to,
-  rate,
-  onFromChange,
-  onToChange,
-  onRateChange,
-  onRetry,
-}: LoanProfitPanelProps) {
-  const result = useMemo(() => {
-    const interestRate =
-      Number(rate);
-
-    if (
-      !Number.isFinite(
-        interestRate,
-      ) ||
-      interestRate < 0
-    ) {
-      return {
-        count: 0,
-        principal: 0,
-        profit: 0,
-        total: 0,
-      };
-    }
-
-    const matchingLoans =
-      loans.filter(
-        (loan) => {
-          const date =
-            loan.disbursementDate;
-
-          /*
-           * Loan calendar dates are stored
-           * exactly as YYYY-MM-DD strings.
-           *
-           * Never convert these to JS Date.
-           */
-          if (
-            typeof date !==
-              "string" ||
-            !/^\d{4}-\d{2}-\d{2}$/.test(
-              date,
-            )
-          ) {
-            return false;
-          }
-
-          if (
-            from &&
-            date < from
-          ) {
-            return false;
-          }
-
-          if (
-            to &&
-            date > to
-          ) {
-            return false;
-          }
-
-          return true;
-        },
-      );
-
-    const principal =
-      matchingLoans.reduce(
-        (
-          total,
-          loan,
-        ) => {
-          const amount =
-            Number(
-              loan.principal ??
-                0,
-            );
-
-          return (
-            total +
-            (
-              Number.isFinite(
-                amount,
-              )
-                ? amount
-                : 0
-            )
-          );
-        },
-        0,
-      );
-
-    const profit =
-      principal *
-      (
-        interestRate /
-        100
-      );
-
-    return {
-      count:
-        matchingLoans.length,
-      principal,
-      profit,
-      total:
-        principal +
-        profit,
-    };
-  }, [
-    loans,
-    from,
-    to,
-    rate,
-  ]);
-
-  if (loading) {
-    return (
-      <div className="px-1 pb-2">
-        <div
-          className="
-            rounded-xl
-            border
-            border-white/[0.08]
-            bg-white/[0.025]
-            p-3
-          "
-        >
-          <div className="flex items-center justify-center gap-2 py-4">
-            <div
-              className="
-                h-3
-                w-3
-                animate-spin
-                rounded-full
-                border
-                border-white/15
-                border-t-yellow-400
-              "
-            />
-
-            <span className="text-[11px] text-white/35">
-              Loading loans...
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="px-1 pb-2">
-        <div
-          className="
-            rounded-xl
-            border
-            border-red-500/10
-            bg-red-500/[0.035]
-            p-3
-          "
-        >
-          <div className="py-2 text-center">
-            <p className="text-[11px] text-red-300/70">
-              {error}
-            </p>
-
-            <button
-              type="button"
-              onClick={onRetry}
-              className="
-                mt-2
-                rounded-lg
-                border
-                border-white/10
-                bg-white/[0.04]
-                px-3
-                py-1.5
-                text-[10px]
-                font-medium
-                text-white/60
-                transition
-                hover:bg-white/[0.08]
-                hover:text-white
-              "
-            >
-              Try again
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="px-1 pb-2">
-      <div
-        className="
-          rounded-xl
-          border
-          border-white/[0.08]
-          bg-white/[0.025]
-          p-3
-        "
-      >
-        {/* =================================================
-            DATE RANGE
-        ================================================= */}
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label
-              className="
-                mb-1
-                block
-                text-[9px]
-                uppercase
-                tracking-wide
-                text-white/30
-              "
-            >
-              From
-            </label>
-
-            <input
-              type="date"
-              value={from}
-              onChange={(event) =>
-                onFromChange(
-                  event.target.value,
-                )
-              }
-              className="
-                w-full
-                rounded-lg
-                border
-                border-white/10
-                bg-black/30
-                px-2
-                py-2
-                text-[11px]
-                text-white
-                outline-none
-                focus:border-yellow-500/40
-              "
-            />
-          </div>
-
-          <div>
-            <label
-              className="
-                mb-1
-                block
-                text-[9px]
-                uppercase
-                tracking-wide
-                text-white/30
-              "
-            >
-              To
-            </label>
-
-            <input
-              type="date"
-              value={to}
-              onChange={(event) =>
-                onToChange(
-                  event.target.value,
-                )
-              }
-              className="
-                w-full
-                rounded-lg
-                border
-                border-white/10
-                bg-black/30
-                px-2
-                py-2
-                text-[11px]
-                text-white
-                outline-none
-                focus:border-yellow-500/40
-              "
-            />
-          </div>
-        </div>
-
-        {/* =================================================
-            INTEREST RATE
-        ================================================= */}
-
-        <div className="mt-2">
-          <label
-            className="
-              mb-1
-              block
-              text-[9px]
-              uppercase
-              tracking-wide
-              text-white/30
-            "
-          >
-            Interest %
-          </label>
-
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={rate}
-            onChange={(event) =>
-              onRateChange(
-                event.target.value,
-              )
-            }
-            placeholder="e.g. 15"
-            className="
-              w-full
-              rounded-lg
-              border
-              border-white/10
-              bg-black/30
-              px-2.5
-              py-2
-              text-xs
-              text-white
-              outline-none
-              placeholder:text-white/20
-              focus:border-yellow-500/40
-            "
-          />
-        </div>
-
-        {/* =================================================
-            RESULTS
-        ================================================= */}
-
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-lg bg-white/[0.035] p-2">
-            <p className="text-[8px] uppercase tracking-wide text-white/30">
-              Loans
-            </p>
-
-            <p className="mt-0.5 text-xs font-semibold text-white">
-              {result.count}
-            </p>
-          </div>
-
-          <div className="rounded-lg bg-white/[0.035] p-2">
-            <p className="text-[8px] uppercase tracking-wide text-white/30">
-              Principal
-            </p>
-
-            <p className="mt-0.5 truncate text-xs font-semibold text-white">
-              {formatKES(
-                result.principal,
-              )}
-            </p>
-          </div>
-
-          <div className="rounded-lg bg-yellow-500/[0.08] p-2">
-            <p className="text-[8px] uppercase tracking-wide text-yellow-500/50">
-              Profit
-            </p>
-
-            <p className="mt-0.5 truncate text-xs font-semibold text-yellow-400">
-              {formatKES(
-                result.profit,
-              )}
-            </p>
-          </div>
-
-          <div className="rounded-lg bg-white/[0.035] p-2">
-            <p className="text-[8px] uppercase tracking-wide text-white/30">
-              Total
-            </p>
-
-            <p className="mt-0.5 truncate text-xs font-semibold text-white">
-              {formatKES(
-                result.total,
-              )}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* =========================================================
    TOP BAR
 ========================================================= */
 
@@ -585,11 +152,6 @@ export default function TopBar() {
   const [
     mobileOpen,
     setMobileOpen,
-  ] = useState(false);
-
-  const [
-    profitOpen,
-    setProfitOpen,
   ] = useState(false);
 
   /* =======================================================
@@ -665,45 +227,6 @@ export default function TopBar() {
     showUnauthorizedModal,
     setShowUnauthorizedModal,
   ] = useState(false);
-
-  /* =======================================================
-     PROFIT CALCULATOR STATE
-  ======================================================= */
-
-  const [
-    loans,
-    setLoans,
-  ] = useState<Loan[]>([]);
-
-  const [
-    loansLoading,
-    setLoansLoading,
-  ] = useState(false);
-
-  const [
-    loansError,
-    setLoansError,
-  ] = useState("");
-
-  const [
-    loanLoadVersion,
-    setLoanLoadVersion,
-  ] = useState(0);
-
-  const [
-    profitFrom,
-    setProfitFrom,
-  ] = useState("");
-
-  const [
-    profitTo,
-    setProfitTo,
-  ] = useState("");
-
-  const [
-    profitRate,
-    setProfitRate,
-  ] = useState("");
 
   /* =======================================================
      ANDROID GOOGLE USER
@@ -1332,148 +855,6 @@ export default function TopBar() {
     };
 
   /* =======================================================
-     LOAD LOANS WHEN PROFIT CALCULATOR OPENS
-  ======================================================= */
-
-  useEffect(() => {
-    if (!profitOpen) {
-      return;
-    }
-
-    let cancelled = false;
-
-    async function loadLoans() {
-      try {
-        setLoansLoading(
-          true,
-        );
-
-        setLoansError("");
-
-        const response =
-          await fetch(
-            "/api/loans?limit=1000",
-            {
-              method: "GET",
-              cache: "no-store",
-              headers: {
-                Accept:
-                  "application/json",
-              },
-            },
-          );
-
-        const result =
-          await response
-            .json()
-            .catch(
-              () => null,
-            );
-
-        if (
-          !response.ok
-        ) {
-          throw new Error(
-            result?.message ||
-              result?.error ||
-              `Unable to load loans. HTTP ${response.status}`,
-          );
-        }
-
-        if (
-          !result?.success
-        ) {
-          throw new Error(
-            result?.message ||
-              "The loan service returned an unsuccessful response.",
-          );
-        }
-
-        if (
-          !Array.isArray(
-            result.data,
-          )
-        ) {
-          throw new Error(
-            "The loan service returned an invalid loan list.",
-          );
-        }
-
-        const receivedLoans =
-          result.data as Loan[];
-
-        if (
-          cancelled
-        ) {
-          return;
-        }
-
-        setLoans(
-          receivedLoans,
-        );
-
-        setLoansError("");
-      } catch (error) {
-        if (
-          cancelled
-        ) {
-          return;
-        }
-
-        const message =
-          error instanceof
-            Error
-            ? error.message
-            : "Unable to load loans.";
-
-        console.error(
-          "Unable to load loans for profit calculation:",
-          error,
-        );
-
-        setLoans([]);
-
-        setLoansError(
-          message,
-        );
-      } finally {
-        if (
-          !cancelled
-        ) {
-          setLoansLoading(
-            false,
-          );
-        }
-      }
-    }
-
-    void loadLoans();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    profitOpen,
-    loanLoadVersion,
-  ]);
-
-  /* =======================================================
-     RETRY LOAN LOAD
-  ======================================================= */
-
-  const retryLoanLoad =
-    () => {
-      setLoans([]);
-
-      setLoansError("");
-
-      setLoanLoadVersion(
-        (value) =>
-          value + 1,
-      );
-    };
-
-  /* =======================================================
      AUTHENTICATED USER
   ======================================================= */
 
@@ -1503,10 +884,6 @@ export default function TopBar() {
     href: string,
   ) => {
     setProfileOpen(
-      false,
-    );
-
-    setProfitOpen(
       false,
     );
 
@@ -1575,10 +952,6 @@ export default function TopBar() {
       setProfileOpen(
         (value) =>
           !value,
-      );
-
-      setProfitOpen(
-        false,
       );
 
       setAuthorizedUsersOpen(
@@ -2116,95 +1489,6 @@ export default function TopBar() {
                 </div>
 
                 <div className="p-2.5">
-                  {/* MOBILE PROJECTIONS */}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfitOpen(
-                        (value) =>
-                          !value,
-                      );
-
-                      setAuthorizedUsersOpen(
-                        false,
-                      );
-                    }}
-                    className="
-                      flex
-                      w-full
-                      items-center
-                      gap-3
-                      rounded-xl
-                      px-3.5
-                      py-3
-                      text-sm
-                      text-white/60
-                      transition
-                      hover:bg-white/[0.06]
-                      hover:text-white
-                    "
-                  >
-                    <Calculator
-                      size={18}
-                      strokeWidth={1.8}
-                      className="text-yellow-400"
-                    />
-
-                    <span className="flex-1 text-left">
-                      Projections
-                    </span>
-
-                    <ChevronDown
-                      size={15}
-                      strokeWidth={1.8}
-                      className={`
-                        text-white/30
-                        transition-transform
-                        ${
-                          profitOpen
-                            ? "rotate-180"
-                            : ""
-                        }
-                      `}
-                    />
-                  </button>
-
-                  {profitOpen && (
-                    <LoanProfitPanel
-                      loans={
-                        loans
-                      }
-                      loading={
-                        loansLoading
-                      }
-                      error={
-                        loansError
-                      }
-                      from={
-                        profitFrom
-                      }
-                      to={
-                        profitTo
-                      }
-                      rate={
-                        profitRate
-                      }
-                      onFromChange={
-                        setProfitFrom
-                      }
-                      onToChange={
-                        setProfitTo
-                      }
-                      onRateChange={
-                        setProfitRate
-                      }
-                      onRetry={
-                        retryLoanLoad
-                      }
-                    />
-                  )}
-
                   {/* MOBILE AUTHORIZED USERS */}
 
                   <button
@@ -2213,10 +1497,6 @@ export default function TopBar() {
                       setAuthorizedUsersOpen(
                         (value) =>
                           !value,
-                      );
-
-                      setProfitOpen(
-                        false,
                       );
 
                       setAuthorizedEmailMessage(
@@ -2580,95 +1860,6 @@ export default function TopBar() {
                 </div>
 
                 <div className="p-2.5">
-                  {/* DESKTOP LOAN PROFIT */}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfitOpen(
-                        (value) =>
-                          !value,
-                      );
-
-                      setAuthorizedUsersOpen(
-                        false,
-                      );
-                    }}
-                    className="
-                      flex
-                      w-full
-                      items-center
-                      gap-3
-                      rounded-xl
-                      px-3.5
-                      py-3
-                      text-sm
-                      text-white/60
-                      transition
-                      hover:bg-white/[0.06]
-                      hover:text-white
-                    "
-                  >
-                    <Calculator
-                      size={18}
-                      strokeWidth={1.8}
-                      className="text-yellow-400"
-                    />
-
-                    <span className="flex-1 text-left">
-                      Loan profit
-                    </span>
-
-                    <ChevronDown
-                      size={15}
-                      strokeWidth={1.8}
-                      className={`
-                        text-white/30
-                        transition-transform
-                        ${
-                          profitOpen
-                            ? "rotate-180"
-                            : ""
-                        }
-                      `}
-                    />
-                  </button>
-
-                  {profitOpen && (
-                    <LoanProfitPanel
-                      loans={
-                        loans
-                      }
-                      loading={
-                        loansLoading
-                      }
-                      error={
-                        loansError
-                      }
-                      from={
-                        profitFrom
-                      }
-                      to={
-                        profitTo
-                      }
-                      rate={
-                        profitRate
-                      }
-                      onFromChange={
-                        setProfitFrom
-                      }
-                      onToChange={
-                        setProfitTo
-                      }
-                      onRateChange={
-                        setProfitRate
-                      }
-                      onRetry={
-                        retryLoanLoad
-                      }
-                    />
-                  )}
-
                   {/* =================================================
                       AUTHORIZED USERS
                   ================================================= */}
@@ -2679,10 +1870,6 @@ export default function TopBar() {
                       setAuthorizedUsersOpen(
                         (value) =>
                           !value,
-                      );
-
-                      setProfitOpen(
-                        false,
                       );
 
                       setAuthorizedEmailMessage(

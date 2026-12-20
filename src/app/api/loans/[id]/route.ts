@@ -267,8 +267,6 @@ function parseGuarantor(
  * We do NOT put protected/calculated fields here such as:
  *
  * - loanNumber
- * - interestRate
- * - interestAmount
  * - totalDue
  * - amountPaid
  * - outstandingBalance

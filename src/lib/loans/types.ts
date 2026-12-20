@@ -229,10 +229,6 @@ export interface LoanGuarantor {
 export interface LoanSettings {
   id: string;
 
-  regularInterestRate: number;
-
-  emergencyInterestRate: number;
-
   regularMinimumSavings: number;
 
   regularSavingsMultiplier: number;
@@ -839,20 +835,6 @@ export interface Loan {
   principal: number;
 
   /**
-   * Interest rate applied to the loan.
-   *
-   * Example:
-   *
-   *   0.30 = 30%
-   */
-  interestRate: number;
-
-  /**
-   * Monetary interest amount.
-   */
-  interestAmount: number;
-
-  /**
    * Percentage fine applied to the unpaid portion
    * of the expected installment for a completed
    * repayment cycle.
@@ -958,7 +940,7 @@ export interface Loan {
   firstDueDate: CalendarDate;
 
   /**
-   * Principal + interest.
+   * Principal amount due.
    *
    * Does NOT include fines.
    */
@@ -1631,7 +1613,6 @@ export interface LoanSummary {
 
   totalPrincipal: number;
 
-  totalInterest: number;
 
   totalFines: number;
 

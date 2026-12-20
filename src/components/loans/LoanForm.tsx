@@ -1153,23 +1153,9 @@ const [guaranteeDecision, setGuaranteeDecision] =
   const parsedInstallment =
     parseMoney(installmentAmount);
 
-  const interestRate =
-    settings
-      ? type === "emergency"
-        ? settings.emergencyInterestRate
-        : settings.regularInterestRate
-      : 0;
-
-  const calculatedInterest =
-    parsedPrincipal !== null
-      ? parsedPrincipal *
-        interestRate
-      : 0;
-
   const calculatedTotalDue =
     parsedPrincipal !== null
-      ? parsedPrincipal +
-        calculatedInterest
+      ? parsedPrincipal
       : 0;
 
   const exceedsRegularLimit =
@@ -1899,7 +1885,6 @@ async function handleSubmit(
        * - createdBy
        * - authorizedBy
        * - createdAt
-       * - interest
        * - totalDue
        *
        * The backend remains authoritative for those.
@@ -2426,7 +2411,7 @@ return (
                 MOVED DIRECTLY UNDER MEMBER SELECTION
             ================================================= */}
 
-      
+
             {!isEditMode &&
               member &&
               !guaranteeWarningAccepted && (
@@ -2692,19 +2677,6 @@ return (
                 <p className="mt-1 text-[11px] leading-4 text-white/40">
                   Based on fixed savings eligibility.
                 </p>
-
-                {settings && (
-                  <p className="mt-3 text-xs text-white/60">
-                    Interest{" "}
-                    <span className="font-semibold text-white">
-                      {(
-                        settings.regularInterestRate *
-                        100
-                      ).toFixed(0)}
-                      %
-                    </span>
-                  </p>
-                )}
               </button>
 
               <button
@@ -2738,19 +2710,6 @@ return (
                 <p className="mt-1 text-[11px] leading-4 text-white/40">
                   Manually entered emergency loan amount.
                 </p>
-
-                {settings && (
-                  <p className="mt-3 text-xs text-white/60">
-                    Interest{" "}
-                    <span className="font-semibold text-white">
-                      {(
-                        settings.emergencyInterestRate *
-                        100
-                      ).toFixed(0)}
-                      %
-                    </span>
-                  </p>
-                )}
               </button>
             </div>
 
@@ -3100,16 +3059,6 @@ return (
 
                 <div className="rounded-xl bg-black/20 p-3">
                   <p className="text-[9px] uppercase tracking-wide text-white/30">
-                    Interest
-                  </p>
-
-                  <p className="mt-1 text-xs font-semibold text-white">
-                    {formatKES(calculatedInterest)}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-black/20 p-3">
-                  <p className="text-[9px] uppercase tracking-wide text-white/30">
                     Total due
                   </p>
 
@@ -3342,15 +3291,7 @@ return (
                   </span>
                 </div>
 
-                <div className="flex justify-between gap-4">
-                  <span className="text-white/45">
-                    Interest
-                  </span>
 
-                  <span className="text-white">
-                    {formatKES(calculatedInterest)}
-                  </span>
-                </div>
 
                 <div className="flex justify-between gap-4">
                   <span className="text-white/45">

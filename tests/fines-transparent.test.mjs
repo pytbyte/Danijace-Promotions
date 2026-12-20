@@ -31,12 +31,11 @@ function normalizeRate(value) {
 function calculateLoanAmountDue(
   installmentAmount,
   principal,
-  interestAmount,
   amountPaid,
 ) {
   const remainingCore = Math.max(
     0,
-    money(principal + interestAmount) - amountPaid,
+    money(principal) - amountPaid,
   );
 
   return money(
@@ -70,7 +69,6 @@ function runFineScenario({
   name,
   installmentAmount,
   principal,
-  interestAmount,
   amountPaid,
   paymentsDuringPeriod,
   fineRate,
@@ -80,7 +78,6 @@ function runFineScenario({
   const expectedInstallment = calculateLoanAmountDue(
     installmentAmount,
     principal,
-    interestAmount,
     amountPaid,
   );
 
@@ -114,7 +111,6 @@ test("Fine formula: no fine when the installment is fully paid", () => {
     name: "Fully paid installment",
     installmentAmount: 5000,
     principal: 10000,
-    interestAmount: 0,
     amountPaid: 5000,
     paymentsDuringPeriod: 5000,
     fineRate: 0.1,
@@ -131,7 +127,6 @@ test("Fine formula: shortfall is based on unpaid portion only", () => {
     name: "Partial installment shortfall",
     installmentAmount: 5000,
     principal: 10000,
-    interestAmount: 0,
     amountPaid: 2000,
     paymentsDuringPeriod: 3000,
     fineRate: 0.1,
@@ -148,7 +143,6 @@ test("Fine formula: expected installment is capped by remaining core balance", (
     name: "Remaining core balance caps expected installment",
     installmentAmount: 5000,
     principal: 7000,
-    interestAmount: 0,
     amountPaid: 5000,
     paymentsDuringPeriod: 1000,
     fineRate: 0.1,
@@ -165,7 +159,6 @@ test("Fine formula: zero fine rate produces zero fine", () => {
     name: "Zero rate",
     installmentAmount: 5000,
     principal: 10000,
-    interestAmount: 0,
     amountPaid: 2000,
     paymentsDuringPeriod: 1000,
     fineRate: 0,
@@ -182,7 +175,6 @@ test("Fine formula: overpayment during period eliminates fine", () => {
     name: "Overpayment removes fine",
     installmentAmount: 5000,
     principal: 10000,
-    interestAmount: 0,
     amountPaid: 1000,
     paymentsDuringPeriod: 6000,
     fineRate: 0.1,

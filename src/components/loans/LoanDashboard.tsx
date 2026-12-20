@@ -88,7 +88,7 @@ export default function LoanDashboard({
    * paid / (paid + outstanding)
    *
    * rather than using principal, because outstanding includes
-   * the current financial liability after interest/fines.
+   * the current financial liability after fines.
    */
   const recoveryBase =
     Math.max(0, totalPaid) + Math.max(0, totalOutstanding);
